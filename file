@@ -1,0 +1,471 @@
+Perfect — your file describes a Wireshark packet filtering and credential capture lab on Kali Linux in VirtualBox.
+Let’s make this simple. Here’s how to actually do this entire lab step-by-step (you can follow this during your practical):
+________________________________________
+🧪 Part A: Packet Filtering and Analysis using Wireshark
+1️⃣ Configure Network for Packet Capture
+1.	Open VirtualBox → select your Kali Linux VM → click Settings → Network.
+2.	Under Adapter 1:
+o	Attached to: Bridged Adapter
+o	Promiscuous Mode: Allow All
+o	Cable Connected: ✅
+3.	Click OK to save.
+________________________________________
+2️⃣ Start Kali Linux
+Boot up your Kali Linux virtual machine.
+________________________________________
+3️⃣ Run Wireshark as Root
+Open the terminal and type:
+sudo wireshark
+Select eth0 as the network interface.
+________________________________________
+4️⃣ Start Capturing Packets
+Click on eth0 in Wireshark.
+Generate some traffic, for example:
+ping google.com
+curl http://example.com
+You’ll see packets flowing.
+________________________________________
+5️⃣ Apply Display Filters
+Try these filters to narrow down packets:
+Purpose	Filter
+DNS packets	dns
+HTTPS packets	tls
+Packets from specific IP	ip.addr == 8.8.8.8
+TCP port 443	tcp.port == 443
+________________________________________
+6️⃣ Analyze Packets
+Select any packet and expand:
+•	Ethernet layer: Source/Destination MAC
+•	IP layer: Source/Destination IP
+•	TCP/UDP layer: Port numbers, SYN/ACK flags
+•	Application layer: See DNS queries, HTTP requests, TLS handshake
+________________________________________
+7️⃣ Stop and Save
+Stop capture (red square) → File → Save As → capture.pcap.
+________________________________________
+🧩 Part B: Capturing Login Credentials over HTTP
+⚠️ Educational use only — don’t try this on real sites.
+________________________________________
+1️⃣ Start Apache Web Server
+sudo service apache2 start
+sudo mkdir -p /var/www/html/testlogin
+cd /var/www/html/testlogin
+________________________________________
+2️⃣ Create Login HTML Page
+sudo nano login.html
+Paste:
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Login Page</title>
+</head>
+<body>
+    <h2>Login Form</h2>
+    <form action="login.php" method="post">
+        Username: <input type="text" name="username"><br><br>
+        Password: <input type="password" name="password"><br><br>
+        <input type="submit" value="Login">
+    </form>
+</body>
+</html>
+Save and exit (Ctrl + O, Enter, Ctrl + X).
+________________________________________
+3️⃣ Create PHP Script
+sudo nano login.php
+Paste:
+<?php
+$username = $_POST['username'];
+$password = $_POST['password'];
+
+echo "<h2>Login Attempt</h2>";
+echo "Username: " . $username . "<br>";
+echo "Password: " . $password . "<br>";
+?>
+Save and exit.
+________________________________________
+4️⃣ Verify Apache
+sudo service apache2 status
+If inactive:
+sudo service apache2 start
+________________________________________
+5️⃣ Test in Browser
+Visit:
+http://127.0.0.1/testlogin/login.html
+or test in terminal:
+curl http://127.0.0.1/testlogin/login.html
+________________________________________
+6️⃣ Capture HTTP Packets
+1.	Open Wireshark.
+2.	Select lo (loopback interface).
+3.	Start capture.
+4.	Use filter:
+5.	http.request.method == "POST"
+________________________________________
+7️⃣ Perform Login Attempt
+Use:
+Username: admin
+Password: test123
+Submit the form.
+________________________________________
+8️⃣ Analyze Packets
+•	Find the POST request.
+•	Right-click → Follow → TCP Stream.
+•	You’ll see your username and password in plain text!
+________________________________________
+🎯 Observations
+•	Wireshark can capture live network packets.
+•	Filters narrow down protocol traffic.
+•	HTTP transmits credentials as plain text.
+•	HTTPS encrypts data — no readable credentials.
+•	Promiscuous mode allows packet sniffing of all traffic.
+________________________________________
+2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222Oooooooooooooooooovvvvvvvvvvvvvvvvvvveeeeeeeeeeeeeerrrrrrrrrrrrrrrrrfffffffffffffffflllow
+Got it 👍 — your file contains Lab Program 5: Buffer Overflow Illustration using GCC/GDB/Linux, which demonstrates how a buffer overflow occurs using a simple C program.
+Here’s a cleaned, working version of the code from your document, plus step-by-step Linux commands to execute it safely in your lab:
+________________________________________
+🧪 AIM
+To illustrate how a buffer overflow attack occurs using a simple C program.
+________________________________________
+🧰 PROGRAM (overflow.c)
+/* overflow.c -- read() based overflow demo */
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>   /* read() */
+#include <stdlib.h>
+
+int main(void)
+{
+    char buff[15];
+    int pass = 0;
+    ssize_t n;
+
+    printf("\n Enter the password : \n");
+
+    /* Intentionally read more bytes than buff to allow overflow demonstration */
+    n = read(STDIN_FILENO, buff, 256);
+    if (n > 0) {
+        /* remove trailing newline, if present */
+        if (buff[n-1] == '\n') buff[n-1] = '\0';
+        else if (n < sizeof(buff)) buff[n] = '\0';
+    } else {
+        buff[0] = '\0';
+    }
+
+    if (strcmp(buff, "thegeekstuff") == 0) {
+        printf("\n Correct Password \n");
+        pass = 1;
+    } else {
+        printf("\n Wrong Password \n");
+    }
+
+    if (pass) {
+        printf("\n Root privileges given to the user \n");
+    } else {
+        printf("\n No privileges\n");
+    }
+
+    return 0;
+}
+
+For write part#include <stdio.h>
+#include <string.h>
+
+int main(void)
+{
+    char buff[15];
+    int pass = 0;
+
+    printf("\n Enter the password : \n");
+    gets(buff);  // ⚠️ Vulnerable function: does not check input length
+
+    if (strcmp(buff, "thegeekstuff") == 0) {
+        printf("\n Correct Password \n");
+        pass = 1;
+    } else {
+        printf("\n Wrong Password \n");
+    }
+
+    if (pass) {
+        printf("\n Root privileges given to the user \n");
+    }
+
+    return 0;
+}________________________________________
+⚙️ STEPS TO EXECUTE IN LINUX TERMINAL
+1.	Update and install build tools
+2.	sudo apt update
+3.	sudo apt install -y build-essential
+4.	Create the C file
+5.	nano overflow.c
+(Paste the above code, then save with Ctrl + O, Enter, and exit with Ctrl + X.)
+6.	Compile without protections
+(This disables modern protections so you can observe the overflow behavior.)
+7.	gcc -g -O0 -fno-stack-protector -no-pie overflow.c -o overflow
+8.	Run normally
+9.	./overflow
+o	Enter the correct password:
+o	thegeekstuff
+Output:
+Correct Password
+Root privileges given to the user
+10.	Run with overflow input
+11.	./overflow
+o	Enter something too long:
+o	hhhhhhhhhhhhhhhhhhhhh
+Output (example):
+Wrong Password
+Root privileges given to the user
+12.	This shows how overflowing buff can overwrite memory and change pass.
+________________________________________
+333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333
+
+commmmpaaaaaaaaaaaaaaaaareeeeeeeeeeeeeeeeee
+🧪 Lab Program 7: Compare Two Files for Forensic Investigation
+AIM:
+To compare two files for forensic investigation and identify differences using Linux tools such as diff, cmp, vimdiff, and meld.
+________________________________________
+THEORY:
+In digital forensics, file comparison is essential to detect tampering, hidden modifications, or unauthorized changes. Tools like diff and cmp allow investigators to analyze differences between files at text and binary levels. GUI tools like meld and vimdiff make this process more visual and intuitive.
+________________________________________
+SOFTWARE REQUIREMENTS:
+•	Kali Linux (or any Linux distribution)
+•	Terminal access
+•	vimdiff, meld (optional GUI tool)
+________________________________________
+PROCEDURE:
+Step 1: Create Two Sample Text Files
+nano file1.txt
+Type:
+This is a sample forensic file.
+It contains original evidence data.
+Save with CTRL+O, exit with CTRL+X.
+nano file2.txt
+Type:
+This is a sample forensic file.
+It contains modified evidence data.
+Save and exit.
+________________________________________
+Step 2: Compare Files Using diff
+diff file1.txt file2.txt
+Output example:
+2c2
+< It contains original evidence data.
+---
+> It contains modified evidence data.
+🔍 The output shows which lines differ (< = file1, > = file2).
+________________________________________
+Step 3: Compare Files Byte-by-Byte Using cmp
+cmp -l file1.txt file2.txt
+Output example:
+45 157 155
+This shows the byte position where files differ — useful in detecting binary tampering.
+________________________________________
+Step 4: Visual Comparison Using vimdiff
+vimdiff file1.txt file2.txt
+Use:
+•	]c → Next difference
+•	[c → Previous difference
+•	:qa! → Quit
+This shows files side-by-side with color highlights — similar to Compare It! tool.
+________________________________________
+Step 5: GUI Comparison (Optional – meld)
+Install Meld:
+sudo apt update
+sudo apt install meld -y
+Run:
+meld file1.txt file2.txt
+🖥️ Displays both files side-by-side with colored difference markers.
+________________________________________
+Step 6: Generate a Difference Report (Evidence File)
+diff -u file1.txt file2.txt > forensic_report.txt
+cat forensic_report.txt
+Output:
+--- file1.txt
++++ file2.txt
+@@ -1,2 +1,2 @@
+ This is a sample forensic file.
+-It contains original evidence data.
++It contains modified evidence data.
+________________________________________
+RESULT:
+Successfully compared two files for forensic investigation using both command-line and graphical tools.
+Differences were identified and reported using diff, cmp, vimdiff, and meld.
+
+
+
+
+4444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444
+Perfect — that file is a Digital Forensics / Cybersecurity Lab (Program 2) on “Acquisition of Data Using Malware.” Basically, you’ll simulate how a simple malware can steal data, encrypt it, hide it in an image, and later extract it — all safely within a controlled environment (no actual malware involved).
+Let’s break this down step by step so you can run it cleanly and understand what’s happening 👇
+________________________________________
+🧩 Step 1: Setup Workspace and Install Tools
+Open your Linux terminal (preferably Ubuntu in your VM) and run:
+mkdir -p ~/acq_demo && cd ~/acq_demo
+sudo apt update
+sudo apt install -y steghide zip clamav
+✅ What’s happening:
+•	steghide → hides data inside images.
+•	zip → used to compress & encrypt files.
+•	clamav → antivirus to test detection.
+________________________________________
+🧩 Step 2: Create Victim Files
+mkdir -p ~/acq_demo/victim_docs
+
+echo "this is a test secret." > ~/acq_demo/victim_docs/secret.txt
+
+# harmless antivirus test file (EICAR)
+echo 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > ~/acq_demo/eicar.com.txt
+
+# verify
+ls -l ~/acq_demo
+cat ~/acq_demo/victim_docs/secret.txt
+✅ Output should be:
+this is a test secret.
+________________________________________
+🧩 Step 3: Simulate Malware Script
+Now create a fake malware simulation script:
+nano ~/acq_demo/simulate_malware.sh
+Paste this inside:
+#!/bin/bash
+# simulate_malware — harmless, for demo only
+
+set -euo pipefail
+echo "[*] script start: $(date)"
+
+TMPDIR="$(mktemp -d /tmp/exfil.XXXXXX)" || { echo "[!] mktemp failed" >&2; exit 1; }
+echo "[*] TMPDIR=${TMPDIR}"
+
+trap 'echo "[*] cleaning ${TMPDIR}"; rm -rf "${TMPDIR}"' EXIT
+
+SRC="${HOME}/acq_demo/victim_docs/secret.txt"
+if [ ! -f "${SRC}" ]; then
+  echo "[!] Source file missing: ${SRC}" >&2
+  exit 1
+fi
+
+echo "[*] Found source: ${SRC}"
+cp "${SRC}" "${TMPDIR}/secret.txt"
+echo "[*] copied secret to ${TMPDIR}/secret.txt"
+
+zip -j -P pass123 "${TMPDIR}/payload.zip" "${TMPDIR}/secret.txt"
+echo "[*] created zip: ${TMPDIR}/payload.zip"
+
+mkdir -p /tmp/exfil
+cp "${TMPDIR}/payload.zip" /tmp/exfil/payload.zip
+echo "[*] copied payload to /tmp/exfil/payload.zip"
+
+ls -l /tmp/exfil || echo "[!] cannot list /tmp/exfil"
+echo "[*] script end: $(date)"
+Then make it executable and run in debug mode:
+chmod +x ~/acq_demo/simulate_malware.sh
+bash -x ~/acq_demo/simulate_malware.sh
+✅ You should see a bunch of [ * ] messages showing the flow.
+Check /tmp/exfil/payload.zip — it’s the “stolen” file.
+________________________________________
+🧩 Step 4: Hide the Payload Inside an Image
+Get a sample image (any .jpg):
+cd ~/acq_demo
+wget https://upload.wikimedia.org/wikipedia/commons/3/3f/JPEG_example_flower.jpg -O cover1.jpg
+cp /usr/share/backgrounds/*.jpg ~/acq_demo/cover1.jpg no need of this
+Then run:
+ls -l /tmp/exfil/payload.zip
+ls -l ~/acq_demo/cover1.jpg
+
+steghide embed -cf ~/acq_demo/cover1.jpg -ef /tmp/exfil/payload.zip -p demo-pass
+When prompted, type y and then demo-pass as the password.
+To confirm:
+steghide info ~/acq_demo/cover1.jpg
+________________________________________
+🧩 Step 5: Conceal & Extract the Hidden Data
+Move and extract it back:
+mkdir -p ~/.hidden_store
+mv ~/acq_demo/cover1.jpg ~/.hidden_store/.cover1.jpg
+ls -la ~/.hidden_store
+Extract the secret:
+steghide extract -sf ~/.hidden_store/.cover1.jpg -p demo-pass -xf /tmp/recovered_payload.zip
+unzip -P pass123 /tmp/recovered_payload.zip -d /tmp/recovered_payload
+cat /tmp/recovered_payload/secret.txt
+✅ You should see:
+this is a test secret.
+That means — success! 🎉
+You’ve simulated how malware can:
+1.	Steal data
+2.	Encrypt it
+3.	Hide it inside an image
+4.	Extract it back later
+
+5555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555
+Dddddddddddddddddddddvvvvvvvvvvvvvvvvvvvvvvvvvvwwwwwwwwwwwwwwwwaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+dddddddddddddddddddddvvvvvvvvvvvvvvvvvvvvvvvvvvwwwwwwwwwwwwwwwwaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+dddddddddddddddddddddvvvvvvvvvvvvvvvvvvvvvvvvvvwwwwwwwwwwwwwwwwaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+Perfect — I’ve gone through your lab file. It’s the DVWA (Damn Vulnerable Web Application) Command Injection lab — and yes, I can help you execute it step-by-step inside your VM safely.
+Let’s walk through it cleanly and practically 👇
+________________________________________
+⚙️ Part 1: Start DVWA using Docker
+In your Linux VM (Kali, Ubuntu, etc.), open the terminal and execute these one by one:
+sudo apt update
+sudo apt install -y docker.io
+sudo systemctl enable --now docker
+sudo usermod -aG docker $USER
+ Then logout and log back in, or just run:
+newgrp docker
+Now start the DVWA container:
+docker run --rm -d --name dvwa -p 8080:80 vulnerables/web-dvwa
+Confirm it’s running:
+docker ps
+If it’s running, you’ll see something like:
+CONTAINER ID   IMAGE                   COMMAND   PORTS                  NAMES
+abc12345       vulnerables/web-dvwa    ...       0.0.0.0:8080->80/tcp   dvwa
+
+ Part 2: Open DVWA in your browser
+Inside the VM browser, open:
+http://127.0.0.1:8080/
+Then click “Create / Reset DB”.
+Login using:
+Username: admin
+Password: password
+Then go to:
+DVWA Security → Set Security Level → LOW
+________________________________________
+💣 Part 3: Command Injection Demo
+In DVWA’s sidebar, open:
+Command Injection
+Now test a normal (safe) command:
+127.0.0.1
+Click Submit — you should see ping results.
+________________________________________
+🧪 Part 4: Try Command Injection
+Now replace the input with this:
+127.0.0.1; echo INJECTION_SUCCESS
+Click Submit — if you see INJECTION_SUCCESS printed, it means your injection succeeded 🎯
+Try a few more variants:
+127.0.0.1 && uname -a
+127.0.0.1; ping -c 2 127.0.0.1
+________________________________________
+🧰 Part 5: Capture & Replay with cURL
+Let’s prove the injection works outside the browser.
+1.	Press Ctrl + Shift + I → open DevTools → Network tab.
+2.	Submit again with 127.0.0.1.
+3.	Find the request named something like /vulnerabilities/exec/.
+4.	Right-click → Copy → Copy as cURL.
+Then open your terminal and paste that curl command.
+You’ll see something like:
+curl 'http://127.0.0.1:8080/vulnerabilities/exec/' \
+  -X POST \
+  -H 'Cookie: PHPSESSID=...' \
+  --data-raw 'ip=127.0.0.1&Submit=Submit'
+Now modify it to:
+--data-raw 'ip=127.0.0.1; echo INJECTION_SUCCESS&Submit=Submit'
+Run it again — you should see the DVWA HTML output containing:
+INJECTION_SUCCESS
+That’s your proof of successful injection ✅
+________________________________________
+🔍 Part 6: Bonus — Check Server Logs
+To view the Apache access logs inside the running container:
+sudo docker exec -it dvwa bash -lc 'tail -n 120 /var/log/apache2/access.log'
+You can search for your injected request:
+sudo docker exec -it dvwa bash -lc "grep vulnerabilities/exec /var/log/apache2/access.log"
+________________________________________
+
